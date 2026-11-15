@@ -12,10 +12,11 @@ dependencies = [
     "onnxruntime==1.20.1",
     "psutil>=6.0",
     "yfinance>=0.2.50",
+    "msvc-runtime; sys_platform == 'win32'",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.0", "python-pptx>=1.0"]
+dev = ["pytest>=8.0", "python-pptx>=1.0", "matplotlib>=3.9"]
 
 [tool.uv]
 package = false
