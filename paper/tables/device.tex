@@ -6,6 +6,12 @@
 \toprule
 Device & Configuration & Rows & Macro-F1 & ms / inference & p95 (ms) & Escalated (\%) \\
 \midrule
+Android phone & Edge FP32 & 6220 & 0.297 & 0.045$\pm$0.009 & 0.10 & -- \\
+Android phone & Edge INT8 & 6220 & 0.295 & 0.049$\pm$0.004 & 0.10 & -- \\
+Android phone & A: Centralized (real Wi-Fi) & 622 & 0.256 & 18.934$\pm$0.637 & 24.59$\pm$0.56 & -- \\
+Android phone & D: Adaptive & 6220 & 0.297 & 0.074$\pm$0.008 & 0.17$\pm$0.06 & 0.1 \\
+Android phone & D: Adaptive, outage & 6220 & 0.297 & 0.066$\pm$0.003 & 0.10 & 0.1 \\
+\midrule
 Laptop browser & Edge FP32 & 6220 & 0.297 & 0.023$\pm$0.001 & 0.10 & -- \\
 Laptop browser & Edge INT8 & 6220 & 0.295 & 0.028$\pm$0.001 & 0.10 & -- \\
 Laptop browser & A: Centralized (real Wi-Fi) & 622 & 0.256 & 3.005$\pm$0.110 & 3.07$\pm$0.15 & -- \\
