@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Models on the test set. Latency is single-row ONNX Runtime inference on the laptop CPU, in microseconds.}
+\label{tab:models}
+\begin{tabular}{lrrrrr}
+\toprule
+Model & Acc. & Macro-F1 & Size (KB) & p50 ($\mu$s) & p95 ($\mu$s) \\
+\midrule
+Majority baseline & 0.360 & 0.106 & -- & -- & -- \\
+Edge MLP (FP32) & 0.373 & 0.297 & 5.7 & 37 & 42 \\
+Edge MLP (INT8) & 0.362 & 0.293 & 5.0 & 39 & 44 \\
+Central random forest & 0.337 & 0.301 & 9142.1 & 81 & 115 \\
+Isolation Forest (anomaly) & -- & -- & 697.4 & 2195 & 3253 \\
+\bottomrule
+\end{tabular}
+\end{table}

@@ -1,0 +1,15 @@
+\begin{table*}[t]
+\centering
+\caption{Architectures under the cpu stress condition (test period 2021--2025, mean$\pm$sd over 3 runs). Latency is measured compute plus simulated network delay.}
+\label{tab:main_cpu_stress}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Architecture & Macro-F1 & Cov.\,(\%) & Lat.\ p50 (ms) & Lat.\ mean (ms) & Sent (KB) & INT8 (\%) & Anom.\ runs (\%) & Anom.\ flags \\
+\midrule
+A: Centralized & 0.301 & 100.0 & 65.06$\pm$2.18 & 68.86$\pm$2.20 & 437 & 0.0 & 100.0 & 24 \\
+B: Edge-only & 0.297 & 100.0 & 2.80$\pm$0.27 & 3.29$\pm$0.63 & 97 & 0.0 & 100.0 & 24 \\
+C: Fixed hybrid & 0.297 & 100.0 & 62.85$\pm$1.03 & 66.71$\pm$0.72 & 437 & 0.0 & 100.0 & 24 \\
+D: Adaptive & 0.297$\pm$0.000 & 100.0 & 0.04$\pm$0.00 & 0.80$\pm$0.06 & 98 & 1.1 & 20.4 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table*}

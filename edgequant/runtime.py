@@ -127,6 +127,10 @@ class Policy:
     mem_low_mb: float = 512.0  # available memory below this counts as pressure
     latency_budget_ms: float = 5.0  # a slower-than-budget edge call counts as pressure
     zscore_alert: float = 4.0  # edge anomaly pre-screen threshold
+    # Ablation switches: each turns off one rule of the adaptive router.
+    gate_anomaly: bool = True  # False = run the anomaly model on every input
+    allow_int8: bool = True  # False = never switch to the INT8 model
+    allow_escalation: bool = True  # False = never send low-confidence inputs to the server
 
 
 @dataclass
@@ -237,14 +241,14 @@ class Runner:
         if self.last_edge_ms > self.p.latency_budget_ms:
             why.append(f"last call {self.last_edge_ms:.1f} ms")
         pressure = bool(why)
-        model = self.m.edge_int8 if pressure else self.m.edge_fp32
+        model = self.m.edge_int8 if pressure and self.p.allow_int8 else self.m.edge_fp32
         p, ms = model.proba(x)
         self.last_edge_ms = ms
         ms += poll_ms  # the router's own monitoring cost counts against it
         conf = float(p.max())
         pred, where, net, sent, esc, queued = int(p.argmax()), "edge", 0.0, 0, False, False
-        reason = ("pressure (" + ", ".join(why) + ") -> INT8") if pressure else "normal -> FP32"
-        if conf < self.p.tau:
+        reason = f"pressure ({', '.join(why)}) -> {'INT8' if self.p.allow_int8 else 'FP32 (INT8 off)'}" if pressure else "normal -> FP32"
+        if conf < self.p.tau and self.p.allow_escalation:
             if up:
                 pc, cms = self.m.central.proba(x)
                 ms += cms
@@ -261,7 +265,7 @@ class Runner:
         sent += self._flush(up)
         flag = self._screen(x)
         a_run, a_flag = False, False
-        if flag or pred == 1:  # 1 = HIGH_VOL
+        if flag or pred == 1 or not self.p.gate_anomaly:  # 1 = HIGH_VOL
             a, ams = self.m.anomaly.anomaly_score(x)
             ms += ams
             a_run, a_flag = True, a < 0
@@ -275,8 +279,7 @@ class Runner:
             "A_centralized": self.step_centralized,
             "B_edge_only": self.step_edge_only,
             "C_fixed_hybrid": self.step_fixed_hybrid,
-            "D_adaptive": self.step_adaptive,
-        }[arch]
+        }.get(arch, self.step_adaptive)  # D_adaptive and its ablations
         out = []
         for s in range(len(x_all)):
             out.append(fn(s, x_all[s : s + 1]))

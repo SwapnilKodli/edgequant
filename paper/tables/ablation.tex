@@ -1,0 +1,15 @@
+\begin{table*}[t]
+\centering
+\caption{Ablation of the adaptive router under the normal condition: each row switches off one rule.}
+\label{tab:ablation}
+\begin{tabular}{lrrrrrrrr}
+\toprule
+Architecture & Macro-F1 & Cov.\,(\%) & Lat.\ p50 (ms) & Lat.\ mean (ms) & Sent (KB) & INT8 (\%) & Anom.\ runs (\%) & Anom.\ flags \\
+\midrule
+D: Adaptive & 0.297 & 100.0 & 0.04$\pm$0.00 & 0.72$\pm$0.06 & 98 & 0.0 & 20.4 & 18 \\
+D w/o anomaly gate & 0.297$\pm$0.000 & 100.0 & 2.34$\pm$0.20 & 2.71$\pm$0.22 & 98 & 0.1 & 100.0 & 24 \\
+D w/o INT8 switch & 0.297 & 100.0 & 0.04$\pm$0.00 & 0.71$\pm$0.05 & 98 & 0.0 & 20.4 & 18 \\
+D w/o escalation & 0.297$\pm$0.000 & 100.0 & 0.04$\pm$0.00 & 0.63$\pm$0.06 & 97 & 0.5 & 20.4 & 18 \\
+\bottomrule
+\end{tabular}
+\end{table*}

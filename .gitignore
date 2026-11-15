@@ -7,3 +7,5 @@ artifacts/
 results_run*.log
 results*/dashboard.html
 results*/*.pptx
+results_phone/superseded/
+phone/ort/

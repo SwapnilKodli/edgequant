@@ -1,0 +1,188 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+\usepackage{cite}
+\input{tables/macros.tex}
+
+\begin{document}
+
+\title{EdgeQuant: Adaptive and Resource-Aware Edge Intelligence for Quantitative Research and Financial Decision Support}
+
+\author{\IEEEauthorblockN{Swapnil Kashinath Kodliwadmath}
+\IEEEauthorblockA{Department of Computer Science and Engineering\\
+Dayananda Sagar University, Bengaluru, India\\
+USN: ENG23CS0665}}
+
+\maketitle
+
+\begin{abstract}
+Quantitative market analytics usually runs on a central server, which adds network latency, data transfer and a dependence on connectivity. We present EdgeQuant, an edge-inference subsystem that classifies the market regime of the next ten trading days and detects anomalous activity for five exchange-traded funds, using leakage-controlled, chronologically split data. An adaptive router selects between full-precision and 8-bit quantized edge models under resource pressure, escalates low-confidence inputs to a larger central model when connected, queues work when offline, and gates an expensive anomaly detector behind a cheap statistical screen. We compare centralized, edge-only, fixed-hybrid and adaptive inference on identical replayed data under normal, CPU-stress, memory-constrained and network-outage conditions, separating measured from simulated quantities, and add an Android deployment through ONNX Runtime Web. The adaptive design matches the others' classification quality, sends about 4.5 times less data than centralized inference, keeps full availability during outages and has the lowest latency. An ablation attributes nearly all of the latency gain to anomaly gating, which misses about a quarter of the detections, while INT8 switching and escalation contribute little on the tested hardware.
+\end{abstract}
+
+\begin{IEEEkeywords}
+edge AI, adaptive inference, model quantization, market regime classification, anomaly detection, ONNX Runtime
+\end{IEEEkeywords}
+
+%% ---------------------------------------------------------------------------
+\section{Introduction}
+
+Quantitative market analytics, such as estimating the current market regime or flagging unusual trading activity, is usually run on a central server. Every observation is shipped to the server and a result is shipped back. This design is simple but has three costs: each inference pays a network round trip, the device must stay connected, and data volume grows with the number of observations. Running the same analytics on the device removes these costs but limits the models that can be used to those that fit the device's CPU and memory budget.
+
+Most deployments resolve this trade-off once, at design time, by fixing one model and one location. Conditions on a device are not fixed: CPU load, available memory and connectivity all change. This paper asks whether letting the device decide per input which model to run, and whether to involve the server, gives a better trade-off.
+
+\textbf{Research question.} Can adaptive, resource-aware edge inference reduce computation and communication in quantitative financial analytics while keeping market-regime classification and anomaly-detection quality acceptable?
+
+We build EdgeQuant, an edge inference subsystem attached to a quantitative research platform, and compare four architectures on identical replayed market data: centralized, edge-only, fixed hybrid and adaptive hybrid. The contributions are:
+\begin{enumerate}
+\item A leakage-safe pipeline for forecasting the market regime of the next ten trading days on five exchange-traded funds, with chronological, purged data splits.
+\item An adaptive router that selects between a full-precision and an 8-bit quantized edge model under resource pressure, escalates low-confidence inputs to a larger central model when connected, queues work when offline, and gates an expensive anomaly model behind a cheap statistical screen.
+\item A controlled comparison of four inference architectures under four conditions, with an ablation that attributes the adaptive router's gains to its individual rules.
+\item A strict separation of measured quantities (inference latency, CPU contention, memory, model quality) from simulated ones (network delay, outages, memory budget).
+\end{enumerate}
+
+We find that the adaptive design matches the quality of the other architectures and keeps full availability during outages, but that most of its latency advantage comes from gating the anomaly model, which costs some anomaly detections. We report this trade-off rather than a single headline number.
+
+%% ---------------------------------------------------------------------------
+\section{Related Work}
+
+\textbf{Edge intelligence.} Edge computing moves computation close to where data is produced to reduce latency, bandwidth use and dependence on a central cloud~\cite{shi2016edge}. Running AI inference at the edge, or \emph{edge intelligence}, has been surveyed by Zhou et al.~\cite{zhou2019edge} and Deng et al.~\cite{deng2020edge}; in the terms of the latter, EdgeQuant is an instance of ``AI on edge''.
+
+\textbf{Device--cloud collaborative inference.} Neurosurgeon~\cite{kang2017neurosurgeon} and Edgent~\cite{li2020edgent} partition a single deep network between device and server at a layer chosen from latency and bandwidth estimates. DDNN~\cite{teerapittayanon2017ddnn} and SPINN~\cite{laskaridis2020spinn} add early exits so that confident inputs finish on the device and the rest continue in the cloud. EdgeQuant differs in that it escalates to a \emph{different} central model (a random forest) rather than splitting one network, and it operates on tabular financial features rather than images. Its ``answer locally if confident'' rule is closest to DDNN and SPINN.
+
+\textbf{Adaptive and confidence-based inference.} BranchyNet~\cite{teerapittayanon2016branchynet} exits a network early when prediction entropy is low. Big/little networks~\cite{park2015biglittle} and IDK cascades~\cite{wang2018idk} run a cheap model first and invoke an expensive one only for uncertain inputs, and MCDNN~\cite{han2016mcdnn} selects among model variants under resource budgets. Han et al.~\cite{han2022dynamic} survey these dynamic networks. Selective classification~\cite{geifman2017selective} formalises abstaining on low-confidence inputs; since softmax confidence is often miscalibrated~\cite{guo2017calibration}, we tune the escalation threshold on validation data rather than fixing it a priori. The EdgeQuant router combines a big/little cascade gated by network availability, MCDNN-style precision selection under resource pressure, and a second cascade in which a statistical screen gates the anomaly detector.
+
+\textbf{Quantization.} Integer-only 8-bit inference was established by Jacob et al.~\cite{jacob2018quantization}, with practical guidance by Krishnamoorthi~\cite{krishnamoorthi2018quantizing} and surveys by Gholami et al.~\cite{gholami2022survey} and Nagel et al.~\cite{nagel2021white}. Speed-ups are hardware dependent: the ONNX Runtime documentation notes that quantization adds quantize/dequantize overhead and that older processors lack the instructions for efficient INT8 arithmetic~\cite{ort2024quant}. We report a case consistent with this.
+
+\textbf{Regimes and anomalies in finance.} Regime switching in economic time series dates to Hamilton~\cite{hamilton1989new}; Ang and Timmermann~\cite{ang2012regime} survey regime models in finance, and hidden Markov models remain common~\cite{nystrup2017long}. Isolation Forest~\cite{liu2008isolation} is a standard unsupervised anomaly detector, and Ahmed et al.~\cite{ahmed2016survey} survey anomaly detection in the financial domain. Work on low-latency inference in finance targets raw speed for high-frequency trading, using FPGAs~\cite{leber2011hft} or programmable network switches~\cite{hong2024switches}, rather than resource-adaptive inference for decision support.
+
+\textbf{Methodological safeguards.} Data leakage is widespread in applied machine learning~\cite{kapoor2023leakage}. In finance, labels that look ahead must be purged from training data near split boundaries~\cite{lopezdeprado2018advances}, and selecting among many backtests inflates apparent performance~\cite{bailey2017pbo}. We follow the first two practices and treat the downstream strategy only as a sensitivity check.
+
+\textbf{Novelty.} Each mechanism we use is established. To our knowledge, this is the first work to apply resource- and confidence-aware edge--central inference routing to financial market-regime classification, and to evaluate it against centralized, edge-only and fixed-hybrid baselines under CPU-stress, memory-constrained and network-outage conditions with leakage-controlled data. The contribution is the integration and its evaluation, not any single technique.
+
+%% ---------------------------------------------------------------------------
+\section{System Design}
+
+\subsection{Overview}
+EdgeQuant has two sides. The \emph{central} side is a quantitative research platform that trains models, keeps an audit record and hosts the larger reference model. The \emph{edge} side runs inference only: it loads models exported to the ONNX format and executes them with ONNX Runtime, so the device needs no training library. The same model files run on a laptop and in a mobile browser through ONNX Runtime Web.
+
+\subsection{Data and Features}
+We use adjusted daily open, high, low, close and volume data for five broad exchange-traded funds (SPY, QQQ, IWM, GLD, TLT) from January 2007 to December 2025. Funds that still trade today do not carry the survivorship bias of hand-picked individual stocks. Every dataset passes a validation step that rejects missing columns, non-positive prices, inverted high/low ranges and negative volume, and removes duplicate timestamps.
+
+Fourteen features are computed per instrument: one-day log return, 10- and 20-day volatility, the ratio of short to long volatility, 20- and 60-day momentum, distance from the 20- and 50-day exponential moving averages, the 14-day relative strength index, the normalised MACD histogram, Bollinger \%B, a 20-day volume z-score, the 60-day drawdown and the 10-day average range. Each feature at day $t$ uses only data up to $t$. A unit test perturbs prices after a cut-off date and checks that no feature before the cut-off changes.
+
+\subsection{Regime Labels}
+The label at day $t$ describes the next $H=10$ trading days. Let $r_{t+1},\dots,r_{t+H}$ be the forward daily log returns, $\sigma^f_t$ their standard deviation and $R^f_t=\sum r$ their sum, and let $z_t = R^f_t / (\sigma^f_t\sqrt{H})$. With per-instrument volatility thresholds $v_{hi}$ (80th percentile) and $v_{lo}$ (35th percentile) fitted on training rows only, the label is HIGH\_VOL if $\sigma^f_t > v_{hi}$, else TREND\_UP if $z_t>1$, TREND\_DOWN if $z_t<-1$, STABLE if $\sigma^f_t\le v_{lo}$, and SIDEWAYS otherwise. Regimes are approximations derived from price history, not objective market states. In the test period the label shares are \shareSideways\% sideways, \shareHighVol\% high volatility, \shareUp\% trend up, \shareDown\% trend down and \shareStable\% stable.
+
+\subsection{Chronological Splits}
+Data are split by date into training (to 2017; \nTrain{} rows), validation (2018--2020; \nVal{} rows) and test (2021--2025; \nTest{} rows). Because each label looks ten days ahead, the last $H$ rows before each boundary plus a five-day embargo are removed, so no training or validation label is computed from prices in a later split. No shuffled or k-fold splitting is used.
+
+\subsection{Models}
+Three regime classifiers and one anomaly detector are trained on the training split and exported to ONNX:
+\begin{itemize}
+\item \textbf{Edge FP32}: a multilayer perceptron with hidden layers of 32 and 16 units, with feature standardisation inside the exported graph.
+\item \textbf{Edge INT8}: the same network after dynamic 8-bit weight quantization with ONNX Runtime.
+\item \textbf{Central reference}: a 300-tree random forest (maximum depth 12, balanced class weights).
+\item \textbf{Anomaly model}: an Isolation Forest with 100 trees and 2\% contamination.
+\end{itemize}
+The exported FP32 network reproduces the scikit-learn predictions exactly on the test set.
+
+\subsection{Inference Architectures}
+\begin{itemize}
+\item \textbf{A, Centralized}: every input is sent to the server, which runs the random forest and the anomaly model. Without connectivity there is no result.
+\item \textbf{B, Edge-only}: the FP32 network and the anomaly model run on the device for every input; a compact result is reported when the link is available.
+\item \textbf{C, Fixed hybrid}: the regime is classified on the device and anomaly detection runs on the server, by a fixed rule.
+\item \textbf{D, Adaptive}: described next.
+\end{itemize}
+
+\subsection{Adaptive Router}
+For each input the router:
+\begin{enumerate}
+\item reads CPU utilisation and available memory (polled every 50 inputs; the polling time is charged to the router's latency) and the latency of its previous call;
+\item declares \emph{pressure} if CPU exceeds 85\%, available memory is below 512\,MB, or the previous call exceeded a latency budget of \latBudget\,ms, and selects the INT8 model under pressure and the FP32 model otherwise;
+\item if the edge model's top-class probability is below a threshold $\tau$ and the link is up, sends the features to the server and uses the central prediction; if the link is down, keeps the local prediction and queues the features for later audit;
+\item runs the anomaly model only if a cheap screen trips (a return or volume z-score above 4) or the predicted regime is HIGH\_VOL.
+\end{enumerate}
+The threshold $\tau$ is chosen on the validation split by maximising macro-F1 minus 0.1 times the escalation rate over $\tau\in\{0.20,0.25,\dots,0.80\}$, and is then frozen; it is never tuned on test data. The selected value is $\tau=\tauSel$. Every decision is logged with a human-readable reason.
+
+%% ---------------------------------------------------------------------------
+\section{Experimental Setup}
+
+\subsection{Conditions}
+Each architecture replays the full test period (\nTest{} inputs, ordered by date) under four conditions:
+\begin{itemize}
+\item \textbf{Normal}: no constraints.
+\item \textbf{CPU stress}: one busy background process per logical core (\cpus{} processes), creating real contention.
+\item \textbf{Memory constrained}: the available-memory reading is fixed at 256\,MB. This is simulated.
+\item \textbf{Network outage}: the link is down for 50 of every 200 inputs (25\%). This is simulated.
+\end{itemize}
+
+\subsection{Measured Versus Simulated Quantities}
+Inference latency is the wall-clock time of real ONNX Runtime calls on the test machine, an Intel Core i7-4810MQ laptop (Haswell, 2014; AVX2 but no VNNI instructions; \cpus{} logical CPUs, \ramGB\,GB RAM), running Python \pyver{} and single-threaded ONNX Runtime 1.20.1 on CPU. The network round trip to the server is simulated as a 60\,ms median with log-normal jitter, recorded in a separate field, and added to latency only when a request is made. Outages and the memory budget are simulated as described. Communication volume counts 4 bytes per feature value and 16 bytes per compact result.
+
+\subsection{Metrics}
+We report macro-F1 over the five regimes on the inputs that received a result, coverage (the share of inputs that received a result), median and mean end-to-end latency, kilobytes sent, the share of inputs answered by the INT8 model, the share of inputs on which the anomaly model ran, and the number of anomalies flagged. Each configuration is run \repeats{} times. The models are trained once with a fixed seed, so the repetitions capture run-time variability (timing and network jitter) rather than training variability.
+
+To check whether the architecture changes a downstream financial result, we apply a simple long-only filter: hold each fund unless the predicted regime is HIGH\_VOL or TREND\_DOWN, charging 5 basis points per position change, and compare with buy-and-hold over the test period. This is a sensitivity check, not a claim of profitability.
+
+%% ---------------------------------------------------------------------------
+\section{Results}
+
+\subsection{Model Quality and Cost}
+Table~\ref{tab:models} compares the regime models on the test set. Forecasting the regime of the next ten days is hard: the edge network's accuracy is only slightly above always predicting the most common regime (sideways), although its macro-F1 is roughly three times higher, because it recognises the minority regimes the majority baseline never predicts. The central random forest reaches a similar macro-F1 to the edge network while its ONNX file is more than three orders of magnitude larger. INT8 quantization reduces macro-F1 slightly, and, on this processor, neither shrinks the already tiny network much nor speeds it up (Section~\ref{sec:discussion}).
+
+\subsection{Architecture Comparison}
+Table~\ref{tab:main_normal} reports the four architectures under normal conditions. Classification quality is nearly identical across architectures, because the central model is barely better than the edge model and the router escalates only about 0.1\% of inputs at the validation-selected threshold. The architectures differ in cost. Centralized and fixed-hybrid inference pay a network round trip for every input and send about 4.5 times as much data as edge-only and adaptive inference. Edge-only inference avoids the network but runs the Isolation Forest on every input, which dominates its latency. The adaptive router has the lowest median and mean latency.
+
+Under a network outage (Table~\ref{tab:main_network_outage}) the centralized architecture returns no result for the quarter of inputs that fall in outage windows, and the fixed hybrid loses its anomaly checks for the same inputs. Edge-only and adaptive inference keep full coverage; the adaptive router keeps its few low-confidence inputs local and queues their features for later audit.
+
+Under real CPU contention (Table~\ref{tab:main_cpu_stress}) the latencies of all architectures change little. The single-row network takes tens of microseconds, so operating-system scheduling absorbs the background load, and the router's CPU-pressure rule fired rarely (the INT8 model answered about 1\% of inputs). Under the simulated memory limit (Table~\ref{tab:main_mem_constrained}) the router switches to the INT8 model for virtually every input, as designed, at a small cost in macro-F1.
+
+\subsection{Ablation}
+Table~\ref{tab:ablation} switches off one router rule at a time. Removing the anomaly gate raises the router's latency to that of edge-only inference and restores all anomaly flags. Removing the INT8 switch or the escalation rule changes latency and quality negligibly under normal conditions. Almost all of the adaptive router's latency advantage therefore comes from running the expensive anomaly model only when a cheap screen trips. That saving has a price: the gated router flags 18 anomalies where always-on detection flags 24, so a quarter of the Isolation Forest's detections are missed.
+
+\subsection{On-Device Deployment}
+To test the edge side on real mobile hardware, the edge network was re-exported as a graph of standard ONNX operators (verified to match scikit-learn to within $10^{-6}$ and to agree with the laptop model on every test row) and run in the phone's Chrome browser with ONNX Runtime Web (WebAssembly, one thread). The laptop acts as the central server; the phone reaches it over the wireless-debugging link, so centralized and escalated calls are real Wi-Fi round trips. The same page was run in a laptop browser as a baseline. Table~\ref{tab:device} reports the results.
+%% ANDROID -- add the phone's numbers and one paragraph comparing phone vs laptop browser.
+In the laptop browser the FP32 network took about 0.02\,ms per inference and the INT8 network was slightly slower, matching the native result. A local round trip to the server took about 3\,ms, so even on loopback an escalated input costs two orders of magnitude more than local inference.
+
+\input{tables/device.tex}
+
+\subsection{Downstream Effect}
+Table~\ref{tab:strategy} applies the regime predictions in a simple long-only filter. Architectures that share the edge network produce near-identical results, while the centralized random forest's different predictions give a different return path. No variant beats buy-and-hold over 2021--2025 on return or Sharpe ratio, though all reduce the maximum drawdown. Architecture choice can therefore change a downstream financial result even when classification metrics are similar; this is a sensitivity finding, not evidence of a profitable strategy.
+
+\input{tables/models.tex}
+\input{tables/main_normal.tex}
+\input{tables/main_network_outage.tex}
+\input{tables/main_cpu_stress.tex}
+\input{tables/main_mem_constrained.tex}
+\input{tables/ablation.tex}
+\input{tables/strategy.tex}
+
+%% ---------------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+
+\textbf{The hypothesis is partly supported.} The adaptive architecture gave the best latency and data-volume trade-off at equal classification quality, and kept full availability during outages. The ablation shows that the gain comes from one rule, conditional execution of the anomaly model, rather than from the combination of rules the design anticipated. Confidence-based escalation had little to offer because the larger central model was not more accurate on this task; when the reference model is not better, a cascade cannot improve quality, which is consistent with the cascade literature~\cite{park2015biglittle,wang2018idk}.
+
+\textbf{INT8 is hardware dependent.} On a 2014 Haswell processor without VNNI instructions, dynamic INT8 quantization of a 14-32-16-5 network brought no speed-up, and the browser (WebAssembly) runtime showed the same. The quantize and dequantize steps cost about as much as the integer arithmetic saves at this size, as the ONNX Runtime documentation warns~\cite{ort2024quant}. INT8 remains useful as a memory-pressure fallback with a small accuracy cost, but it should not be assumed to be faster.
+
+\textbf{Resource signals must be cheap to read.} An earlier version of the router polled system memory on every input; on Windows that read takes milliseconds, many times the cost of the inference it guards. Polling every 50 inputs and charging the polling time to the router fixed this. Monitoring overhead should be counted in any evaluation of adaptive inference.
+
+\section{Limitations}
+\begin{itemize}
+\item Network delay, outages and the memory limit are simulated on the laptop; CPU contention is real. The Android experiment measures real on-device inference and real Wi-Fi round trips, but uses the same simulated outage schedule.
+\item The models are trained once with a fixed seed; repetitions capture run-time variability, not training variability.
+\item Regime labels are threshold-based approximations, and predictive accuracy is only modestly above the majority baseline. The study concerns inference architecture, not forecasting skill.
+\item Peak process memory is not informative here because every model is loaded into one process; per-architecture memory isolation is future work.
+\item Energy per inference was not measured, because no reliable power measurement was available.
+\item Five ETFs over 2021--2025 is one market period; other assets and periods may behave differently.
+\end{itemize}
+
+\section{Conclusion}
+We built EdgeQuant, an adaptive edge-inference subsystem for market-regime classification and anomaly detection, and compared it with centralized, edge-only and fixed-hybrid inference on leakage-controlled data under normal, CPU-stress, memory-constrained and network-outage conditions. The adaptive design matched the classification quality of the alternatives, sent about 4.5 times less data than centralized inference, kept answering during outages, and had the lowest latency. An ablation showed that the latency gain comes almost entirely from gating the anomaly model, at the cost of missing about a quarter of its detections, while INT8 switching and confidence escalation contributed little on this hardware and task. Future work includes training-seed repetitions, a central model that is meaningfully stronger than the edge model, energy measurement on the phone, and a learned rather than hand-set anomaly gate.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

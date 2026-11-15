@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeQuant - Phone Test</title>
+<style>
+  body{font-family:Arial,Helvetica,sans-serif;margin:0;padding:14px;background:#f4f4f4;color:#222}
+  h1{font-size:18px;color:#1f3864;margin:0 0 8px}
+  button{font-size:16px;padding:10px 16px;background:#1f3864;color:#fff;border:0;width:100%}
+  pre{background:#fff;border:1px solid #ccc;padding:8px;font-size:12px;white-space:pre-wrap;min-height:240px}
+  .note{font-size:12px;color:#666}
+</style>
+</head>
+<body>
+<h1>EdgeQuant - on-device test</h1>
+<p class="note">Runs the edge models on this phone and asks the laptop (central server) over Wi-Fi when needed. Keep the screen on until it says DONE.</p>
+<button id="go">Start test</button>
+<pre id="log">Ready.</pre>
+<script src="ort/ort.min.js"></script>
+<script>
+const logEl = document.getElementById("log");
+const log = m => { logEl.textContent += "\n" + m; };
+ort.env.wasm.numThreads = 1;          // no cross-origin isolation needed; matches single-threaded laptop runs
+ort.env.wasm.wasmPaths = new URL("ort/", location.href).href;
+const REPEATS = 3, NET_EVERY = 10;    // centralized: every 10th test row (each needs a real round trip)
+const OUTAGE_EVERY = 200, OUTAGE_LEN = 50; // same simulated outage schedule as the laptop
+
+async function central(x) {
+  const t0 = performance.now();
+  const r = await fetch("/central", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({x})});
+  const j = await r.json();
+  return {probs: j.probs, rtt: performance.now() - t0, server_ms: j.server_ms};
+}
+
+async function run() {
+  document.getElementById("go").disabled = true;
+  logEl.textContent = "Loading...";
+  const data = await (await fetch("models/test.json")).json();
+  const n = data.y.length, nf = data.features.length, tau = data.tau;
+  const s32 = await ort.InferenceSession.create("models/edge_fp32.onnx", {executionProviders: ["wasm"]});
+  const s8 = await ort.InferenceSession.create("models/edge_int8.onnx", {executionProviders: ["wasm"]});
+  const infer = async (s, x) => {
+    const t0 = performance.now();
+    const out = await s.run({input: new ort.Tensor("float32", Float32Array.from(x), [1, nf])});
+    return {p: Array.from(out.probabilities.data), ms: performance.now() - t0};
+  };
+  const argmax = a => a.indexOf(Math.max(...a));
+  for (let i = 0; i < 100; i++) { await infer(s32, data.x[i]); await infer(s8, data.x[i]); }
+  const device = {ua: navigator.userAgent, cores: navigator.hardwareConcurrency || null,
+                  deviceMemoryGB: navigator.deviceMemory || null, n, tau, check: data.check};
+  log(`rows=${n} cores=${device.cores} memGB=${device.deviceMemoryGB} tau=${tau}`);
+  const runs = [];
+
+  for (let rep = 0; rep < REPEATS; rep++) {
+    for (const [name, sess] of [["edge_fp32", s32], ["edge_int8", s8]]) {
+      const pred = [], lat = [];
+      const t = performance.now();
+      for (let i = 0; i < n; i++) { const r = await infer(sess, data.x[i]); pred.push(argmax(r.p)); lat.push(r.ms); }
+      runs.push({name, rep, rows: [...Array(n).keys()], pred, lat, wall_ms: performance.now() - t});
+      log(`${name} rep${rep}: ${(performance.now() - t).toFixed(0)} ms for ${n} rows`);
+    }
+
+    { // A: centralized, real Wi-Fi round trip per row (subsample)
+      const rows = [], pred = [], lat = [], srv = [];
+      const t = performance.now();
+      for (let i = 0; i < n; i += NET_EVERY) {
+        const c = await central(data.x[i]);
+        rows.push(i); pred.push(argmax(c.probs)); lat.push(c.rtt); srv.push(c.server_ms);
+      }
+      runs.push({name: "A_centralized", rep, rows, pred, lat, server_ms: srv, wall_ms: performance.now() - t});
+      log(`A_centralized rep${rep}: ${rows.length} round trips, median ${lat.slice().sort((a,b)=>a-b)[lat.length>>1].toFixed(1)} ms`);
+    }
+
+    for (const outage of [false, true]) { // D: adaptive, real escalation over Wi-Fi
+      const pred = [], lat = [], esc = [], queued = [];
+      let lastMs = 0;
+      const t = performance.now();
+      for (let i = 0; i < n; i++) {
+        const up = !outage || (i % OUTAGE_EVERY) >= OUTAGE_LEN;
+        const sess = lastMs > 1.0 ? s8 : s32;          // latency-pressure rule (budget from laptop policy floor)
+        const r = await infer(sess, data.x[i]);
+        lastMs = r.ms;
+        let p = argmax(r.p), ms = r.ms, e = 0, q = 0;
+        if (Math.max(...r.p) < tau) {
+          if (up) { const c = await central(data.x[i]); p = argmax(c.probs); ms += c.rtt; e = 1; }
+          else q = 1;
+        }
+        pred.push(p); lat.push(ms); esc.push(e); queued.push(q);
+      }
+      const name = outage ? "D_adaptive_outage" : "D_adaptive";
+      runs.push({name, rep, rows: [...Array(n).keys()], pred, lat, escalated: esc, queued, wall_ms: performance.now() - t});
+      log(`${name} rep${rep}: escalated ${esc.reduce((a,b)=>a+b,0)}, queued ${queued.reduce((a,b)=>a+b,0)}`);
+    }
+  }
+  const r = await fetch("/results", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({device, runs})});
+  log("Saved on laptop: " + (await r.json()).saved + "\nDONE");
+}
+document.getElementById("go").onclick = () => run().catch(e => log("ERROR: " + e));
+</script>
+</body>
+</html>

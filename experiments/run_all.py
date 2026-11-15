@@ -13,7 +13,7 @@ import os
 import platform
 import sys
 import time
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import numpy as np
@@ -31,6 +31,11 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / os.environ.get("EDGEQUANT_OUT", "results")
 MODELS_DIR = ROOT / "artifacts"
 ARCHS = ["A_centralized", "B_edge_only", "C_fixed_hybrid", "D_adaptive"]
+# Ablations: the adaptive router with one rule switched off (EDGEQUANT_ABLATIONS=1).
+ABLATIONS = {"D_no_gate": {"gate_anomaly": False}, "D_no_int8": {"allow_int8": False},
+             "D_no_escalation": {"allow_escalation": False}}
+if os.environ.get("EDGEQUANT_ABLATIONS") == "1":
+    ARCHS = ARCHS + list(ABLATIONS)
 REPEATS = int(os.environ.get("EDGEQUANT_REPEATS", "3"))
 COST_BPS = 5.0
 
@@ -206,7 +211,7 @@ def main() -> None:
                 for arch in ARCHS:
                     cond.network = NetworkSim(cond.network.rtt_ms, cond.network.jitter_sigma,
                                               cond.network.outage_every, cond.network.outage_len, seed=rep)
-                    runner = Runner(mods, policy, cond, idx)
+                    runner = Runner(mods, replace(policy, **ABLATIONS.get(arch, {})), cond, idx)
                     s = time.perf_counter()
                     recs = runner.run(arch, xte)
                     wall = time.perf_counter() - s

@@ -1,0 +1,16 @@
+\begin{table*}[t]
+\centering
+\caption{ONNX Runtime Web (WebAssembly, single thread) on a real Android phone and in a laptop browser. Centralized and escalated calls use a real Wi-Fi round trip to the laptop server; the outage schedule is simulated. Time per inference = total run time / rows (browser timers are too coarse for single sub-ms calls); p95 from per-call timers. Centralized uses every 10th test row, so its macro-F1 is on a smaller sample. Mean$\pm$sd over runs.}
+\label{tab:device}
+\begin{tabular}{llrrrrr}
+\toprule
+Device & Configuration & Rows & Macro-F1 & ms / inference & p95 (ms) & Escalated (\%) \\
+\midrule
+Laptop browser & Edge FP32 & 6220 & 0.297 & 0.023$\pm$0.001 & 0.10 & -- \\
+Laptop browser & Edge INT8 & 6220 & 0.295 & 0.028$\pm$0.001 & 0.10 & -- \\
+Laptop browser & A: Centralized (real Wi-Fi) & 622 & 0.256 & 3.005$\pm$0.110 & 3.07$\pm$0.15 & -- \\
+Laptop browser & D: Adaptive & 6220 & 0.297 & 0.033$\pm$0.006 & 0.10$\pm$0.00 & 0.1 \\
+Laptop browser & D: Adaptive, outage & 6220 & 0.297 & 0.029$\pm$0.004 & 0.10 & 0.1 \\
+\bottomrule
+\end{tabular}
+\end{table*}
