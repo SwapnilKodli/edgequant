@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EdgeQuant - Edge Intelligence</title>
+<style>
+  body{margin:0;font-family:Arial,Helvetica,sans-serif;font-size:14px;background:#f0f0f0;color:#222}
+  header{background:#1f3864;color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+  header h1{margin:0;font-size:19px}
+  header .tag{font-size:12px;background:#d4edda;color:#155724;padding:3px 8px}
+  .wrap{max-width:1250px;margin:0 auto;padding:16px}
+  .card{background:#fff;border:1px solid #ccc;margin-bottom:14px}
+  .card h3{margin:0;padding:8px 12px;background:#e7ecf5;border-bottom:1px solid #ccc;font-size:15px;color:#1f3864}
+  .in{padding:12px}
+  .why{font-size:12px;color:#8a8a8a;margin:0 0 10px}
+  .s{display:block;font-size:11px;color:#8a8a8a;font-weight:normal;margin-top:2px;line-height:1.3}
+  table{border-collapse:collapse;width:100%}
+  th,td{border:1px solid #ccc;padding:6px 8px;text-align:left;font-size:13px;vertical-align:top}
+  th{background:#f5f5f5}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.prop td{background:#fffbe6}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  select,button{font-size:14px;padding:6px 10px}
+  button{background:#1f3864;color:#fff;border:1px solid #1f3864;cursor:pointer}
+  button.sec{background:#fff;color:#1f3864}
+  canvas{width:100%;height:200px;border:1px solid #ddd;background:#fff}
+  .live{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+  .kpi{border:1px solid #ddd;padding:8px 10px}
+  .kpi .l{font-size:12px;color:#666}
+  .kpi .v{font-size:20px;font-weight:bold;margin-top:2px}
+  .reason{border:1px solid #ccc;background:#fafafa;padding:8px;font-family:Consolas,monospace;font-size:12px;min-height:34px}
+  .log{font-family:Consolas,monospace;font-size:12px;background:#fafafa;border:1px solid #ddd;height:190px;overflow:auto;padding:6px;margin-top:8px}
+  .up{color:#1e7e34;font-weight:bold}.down{color:#c82333;font-weight:bold}
+  .bar{height:16px;background:#e9ecef;border:1px solid #ccc;display:flex}
+  .bar div{height:100%}
+  .note{font-size:12px;color:#666;margin-top:6px}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:900px){.row,.two{grid-template-columns:1fr}.live{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>EdgeQuant - Edge Intelligence Dashboard</h1>
+  <span class="tag" id="gen"></span>
+</header>
+<div class="wrap">
+
+<div class="card"><h3>1. What is measured and what is simulated</h3><div class="in two" id="mvs"></div></div>
+
+<div class="card"><h3>2. Architecture comparison</h3><div class="in">
+  <p class="why">The same test period (2021-2025) is replayed through each architecture. Values are the mean of repeated runs. Row D (highlighted) is the proposed adaptive design.</p>
+  <div class="controls"><label for="cond">Condition:</label><select id="cond"></select><span class="note" id="condnote"></span></div>
+  <div style="overflow-x:auto"><table id="cmp"></table></div>
+</div></div>
+
+<div class="row">
+  <div class="card"><h3>3a. Latency per inference (ms, median)</h3><div class="in"><canvas id="c1" width="560" height="200"></canvas><div class="note">Dark part: measured compute. Light part: simulated network round trip.</div></div></div>
+  <div class="card"><h3>3b. Data sent to the server (KB, whole test period)</h3><div class="in"><canvas id="c2" width="560" height="200"></canvas><div class="note">Less is better: smaller bandwidth and power cost on the device.</div></div></div>
+</div>
+
+<div class="card"><h3>4. Live replay of the adaptive router (Architecture D)</h3><div class="in">
+  <p class="why">Replays the real decision log. For each input the router picks a model and shows why.</p>
+  <div class="controls">
+    <label for="rcond">Condition:</label><select id="rcond"></select>
+    <button id="play">Play</button><button class="sec" id="stepb">Step</button><button class="sec" id="reset">Reset</button>
+  </div>
+  <div class="live">
+    <div class="kpi"><div class="l">Model used<span class="s">FP32 = full precision; INT8 = 8-bit quantized; RF = central random forest</span></div><div class="v" id="lm">-</div></div>
+    <div class="kpi"><div class="l">Confidence<span class="s">Highest class probability from the edge model</span></div><div class="v" id="lc">-</div></div>
+    <div class="kpi"><div class="l">Network<span class="s">Link to the central server (simulated schedule)</span></div><div class="v" id="ln">-</div></div>
+    <div class="kpi"><div class="l">Latency<span class="s">Measured compute + simulated network, ms</span></div><div class="v" id="ll">-</div></div>
+  </div>
+  <div class="reason" id="lr">Press Play.</div>
+  <div style="margin-top:10px">Where inference ran so far <span class="s" id="dist"></span></div>
+  <div class="bar" id="distbar"></div>
+  <div class="log" id="llog"></div>
+</div></div>
+
+<div class="row">
+  <div class="card"><h3>5. Model card (test set, real hardware)</h3><div class="in"><div style="overflow-x:auto"><table id="mc"></table></div>
+    <div class="note">Macro-F1: average F1 score across the five regimes, so rare regimes count equally. The majority baseline always predicts the most common regime.</div></div></div>
+  <div class="card"><h3>6. Downstream effect on a simple strategy</h3><div class="in">
+    <p class="why">Long-only filter: stay invested unless the model predicts high volatility or a down-trend. 5 basis points (0.05%) cost per switch. This checks whether architecture choice changes a financial result; it is not a claim of profit.</p>
+    <div style="overflow-x:auto"><table id="st"></table></div></div></div>
+</div>
+
+</div>
+<script>
+const D=/*__DATA__*/null;
+const ARCH={A_centralized:["A. Centralized","all inference on the server"],B_edge_only:["B. Edge-only","all inference on the device"],C_fixed_hybrid:["C. Fixed hybrid","regime on device, anomaly on server"],D_adaptive:["D. Adaptive (proposed)","model and location chosen per input"]};
+const COND={normal:"Normal",cpu_stress:"CPU stress (real background load)",mem_constrained:"Memory constrained (simulated 256 MB)",network_outage:"Network outage (down 25% of the time)"};
+const REG=["Stable","High volatility","Trend up","Trend down","Sideways"];
+const $=id=>document.getElementById(id);
+const f=(x,d=2)=>Number(x).toFixed(d), pct=x=>(100*x).toFixed(1)+"%";
+const m=D.meta;
+$("gen").textContent="Real results generated "+m.generated+" on "+m.machine.logical_cpus+"-thread CPU, "+f(m.machine.ram_gb,0)+" GB RAM";
+$("mvs").innerHTML='<div><b class="up">Measured</b><ul>'+m.measured_vs_simulated.measured.map(x=>"<li>"+x+"</li>").join("")+'</ul></div><div><b class="down">Simulated</b><ul>'+m.measured_vs_simulated.simulated.map(x=>"<li>"+x+"</li>").join("")+"</ul></div>";
+const conds=[...new Set(D.summary.map(r=>r.condition))];
+["cond","rcond"].forEach(id=>$(id).innerHTML=conds.map(c=>'<option value="'+c+'">'+(COND[c]||c)+"</option>").join(""));
+function bars(cv,rows,parts,colors,fmt){const g=cv.getContext("2d"),W=cv.width,H=cv.height;g.clearRect(0,0,W,H);g.font="11px Arial";
+  const tot=rows.map(r=>parts.reduce((s,p)=>s+r[p],0)),mx=Math.max(...tot)*1.15||1,bw=(W-40)/rows.length*0.6;
+  rows.forEach((r,i)=>{let x=30+i*(W-40)/rows.length+((W-40)/rows.length-bw)/2,y=H-28;parts.forEach((p,k)=>{const h=r[p]/mx*(H-50);g.fillStyle=colors[k];g.fillRect(x,y-h,bw,h);y-=h});
+   g.fillStyle="#222";g.fillText(fmt(tot[i]),x,y-4);g.fillText(ARCH[r.arch][0].split(" ")[0]+" "+ARCH[r.arch][0].split(" ")[1],x,H-12)});}
+function renderCmp(){const c=$("cond").value,rows=D.summary.filter(r=>r.condition===c).sort((a,b)=>a.arch.localeCompare(b.arch));
+  $("condnote").textContent="";
+  const cols=[["Architecture",r=>ARCH[r.arch][0]+'<span class="s">'+ARCH[r.arch][1]+"</span>"],
+   ["Macro-F1<span class='s'>regime quality, higher is better</span>",r=>f(r.macro_f1_covered_mean,3)+'<span class="s">&plusmn; '+f(r.macro_f1_covered_std,3)+"</span>"],
+   ["Coverage<span class='s'>share of inputs that got a result</span>",r=>pct(r.coverage_mean)],
+   ["Latency p50 / mean (ms)<span class='s'>median / average, end to end; D includes its monitoring cost</span>",r=>f(r.latency_p50_ms_mean)+" / "+f(r.latency_mean_ms_mean)],
+   ["Compute p50 (ms)<span class='s'>measured inference time only</span>",r=>f(r.compute_p50_ms_mean,3)],
+   ["Data sent (KB)",r=>f(r.kb_sent_mean,0)],
+   ["Sent to server<span class='s'>share answered centrally</span>",r=>pct(r.central_share_mean)],
+   ["INT8 used<span class='s'>share using the quantized model</span>",r=>pct(r.int8_share_mean)],
+   ["Anomaly model runs<span class='s'>share of inputs checked by the anomaly model</span>",r=>pct(r.anomaly_run_share_mean)],
+   ["Anomalies flagged<span class='s'>whole test period</span>",r=>f(r.anomaly_flags_mean,0)],
+   ["Peak memory (MB)<span class='s'>process resident memory</span>",r=>f(r.peak_rss_mb_mean,0)]];
+  $("cmp").innerHTML="<tr>"+cols.map(c=>"<th>"+c[0]+"</th>").join("")+"</tr>"+rows.map(r=>'<tr class="'+(r.arch==="D_adaptive"?"prop":"")+'">'+cols.map((c,i)=>'<td class="'+(i?"n":"")+'">'+c[1](r)+"</td>").join("")+"</tr>").join("");
+  const lat=rows.map(r=>({arch:r.arch,comp:r.compute_p50_ms_mean,net:Math.max(0,r.latency_p50_ms_mean-r.compute_p50_ms_mean)}));
+  bars($("c1"),lat,["comp","net"],["#2f6db5","#b8cde8"],v=>f(v,1));
+  bars($("c2"),rows.map(r=>({arch:r.arch,kb:r.kb_sent_mean})),["kb"],["#2f6db5"],v=>f(v,0));}
+$("cond").onchange=renderCmp;renderCmp();
+const mc=m.models,names=[["majority_baseline","Majority baseline","always the most common regime"],["edge_fp32","Edge FP32","small neural network, full precision"],["edge_int8","Edge INT8","same network, 8-bit weights"],["central_rf","Central RF","300-tree random forest (server)"]];
+$("mc").innerHTML="<tr><th>Model</th><th>Accuracy</th><th>Macro-F1</th><th>Size (KB)</th><th>Latency p50 (ms)</th></tr>"+names.map(([k,n,s])=>{const x=mc[k];return "<tr><td>"+n+'<span class="s">'+s+'</span></td><td class="n">'+f(x.accuracy,3)+'</td><td class="n">'+f(x.macro_f1,3)+'</td><td class="n">'+(x.size_kb?f(x.size_kb,1):"-")+'</td><td class="n">'+(x.p50_ms?f(x.p50_ms,3):"-")+"</td></tr>"}).join("");
+const sr=D.summary.filter(r=>r.condition==="normal").sort((a,b)=>a.arch.localeCompare(b.arch)),bh=m.buy_and_hold;
+$("st").innerHTML="<tr><th>Predictions from</th><th>Total return</th><th>Sharpe ratio<span class='s'>return per unit of risk</span></th><th>Max drawdown<span class='s'>worst fall from a peak</span></th></tr>"+
+ sr.map(r=>"<tr><td>"+ARCH[r.arch][0]+'</td><td class="n">'+pct(r.strat_total_return_mean)+'</td><td class="n">'+f(r.strat_sharpe_mean)+'</td><td class="n">'+pct(r.strat_max_drawdown_mean)+"</td></tr>").join("")+
+ '<tr><td>Buy and hold<span class="s">benchmark, no model</span></td><td class="n">'+pct(bh.total_return)+'</td><td class="n">'+f(bh.sharpe)+'</td><td class="n">'+pct(bh.max_drawdown)+"</td></tr>";
+let li=0,timer=null,cnt={};
+function rlog(){return D.log.filter(r=>r.condition===$("rcond").value)}
+function rreset(){clearInterval(timer);timer=null;$("play").textContent="Play";li=0;cnt={};$("llog").innerHTML="";$("lr").textContent="Press Play.";["lm","lc","ln","ll"].forEach(i=>$(i).textContent="-");drawDist()}
+function drawDist(){const tot=Object.values(cnt).reduce((a,b)=>a+b,0)||1,col={"edge FP32":"#2f6db5","edge INT8":"#7aa6d8","central RF":"#e0a800","none":"#c82333"};
+  $("distbar").innerHTML=Object.entries(cnt).map(([k,v])=>'<div title="'+k+'" style="width:'+(100*v/tot)+'%;background:'+col[k]+'"></div>').join("");
+  $("dist").textContent=Object.entries(cnt).map(([k,v])=>k+": "+v).join(" | ")}
+function rstep(){const L=rlog();if(li>=L.length){clearInterval(timer);timer=null;$("play").textContent="Play";return}
+  const r=L[li++],lab=r.where==="central"?"central RF":r.where==="none"?"none":(r.model.includes("int8")?"edge INT8":"edge FP32");cnt[lab]=(cnt[lab]||0)+1;
+  $("lm").textContent=lab;$("lc").textContent=f(r.conf);$("ln").innerHTML=r.net_up?'<span class="up">UP</span>':'<span class="down">DOWN</span>';$("ll").textContent=f(r.compute_ms+r.network_ms);
+  $("lr").textContent="#"+r.step+" -> "+(r.pred===null?"no result":REG[r.pred])+" | "+r.reason;
+  $("llog").innerHTML="#"+r.step+" "+lab.padEnd(10)+" conf "+f(r.conf)+" "+(r.pred===null?"-":REG[r.pred])+(r.queued?" [queued]":"")+(r.anomaly_flag?" [ANOMALY]":"")+"<br>"+$("llog").innerHTML;drawDist()}
+$("play").onclick=()=>{if(timer){clearInterval(timer);timer=null;$("play").textContent="Play"}else{timer=setInterval(rstep,120);$("play").textContent="Pause"}};
+$("stepb").onclick=rstep;$("reset").onclick=rreset;$("rcond").onchange=rreset;rreset();
+</script>
+</body>
+</html>

@@ -1,0 +1,321 @@
+{
+  "generated": "2026-11-15 16:27:26",
+  "runtime_s": 321.0734758377075,
+  "machine": {
+    "platform": "Windows-11-10.0.22000-SP0",
+    "processor": "Intel64 Family 6 Model 60 Stepping 3, GenuineIntel",
+    "logical_cpus": 8,
+    "ram_gb": 15.883892059326172,
+    "python": "3.13.7"
+  },
+  "measured_vs_simulated": {
+    "measured": [
+      "compute latency (ONNX Runtime wall clock)",
+      "CPU stress (real background processes)",
+      "peak process memory",
+      "model sizes",
+      "classification metrics"
+    ],
+    "simulated": [
+      "network round trip (60 ms median, lognormal jitter)",
+      "network outages (fixed schedule: 50 of every 200 steps)",
+      "memory pressure (available memory fixed at 256 MB)"
+    ]
+  },
+  "data": {
+    "tickers": [
+      "SPY",
+      "QQQ",
+      "IWM",
+      "GLD",
+      "TLT"
+    ],
+    "source": "Yahoo Finance daily, adjusted",
+    "train_end": "2017-12-31",
+    "val_end": "2020-12-31",
+    "horizon_days": 10,
+    "embargo_days": 5,
+    "rows": {
+      "train": 13420,
+      "val": 3705,
+      "test": 6220
+    },
+    "test_label_share": {
+      "STABLE": 0.1337620578778135,
+      "HIGH_VOL": 0.20884244372990354,
+      "TREND_UP": 0.19565916398713826,
+      "TREND_DOWN": 0.10176848874598071,
+      "SIDEWAYS": 0.359967845659164
+    }
+  },
+  "thresholds": {
+    "SPY": {
+      "vol_high": 0.013372355521378953,
+      "vol_low": 0.006351690744414792,
+      "trend_k": 1.0
+    },
+    "QQQ": {
+      "vol_high": 0.014762961713038848,
+      "vol_low": 0.007825399251998159,
+      "trend_k": 1.0
+    },
+    "IWM": {
+      "vol_high": 0.016784916792944127,
+      "vol_low": 0.0092582897182688,
+      "trend_k": 1.0
+    },
+    "GLD": {
+      "vol_high": 0.013721188022015265,
+      "vol_low": 0.007976321347918163,
+      "trend_k": 1.0
+    },
+    "TLT": {
+      "vol_high": 0.011189584660650466,
+      "vol_low": 0.007061911928352891,
+      "trend_k": 1.0
+    }
+  },
+  "policy": {
+    "tau": 0.25,
+    "cpu_high": 85.0,
+    "mem_low_mb": 512.0,
+    "latency_budget_ms": 1.0,
+    "zscore_alert": 4.0
+  },
+  "tau_grid_validation": [
+    {
+      "tau": 0.2,
+      "val_macro_f1": 0.323079169914322,
+      "escalation_rate": 0.0,
+      "objective": 0.323079169914322
+    },
+    {
+      "tau": 0.25,
+      "val_macro_f1": 0.3231446615544248,
+      "escalation_rate": 0.0005398110661268556,
+      "objective": 0.3230906804478121
+    },
+    {
+      "tau": 0.3,
+      "val_macro_f1": 0.32339152362541757,
+      "escalation_rate": 0.01862348178137652,
+      "objective": 0.32152917544727994
+    },
+    {
+      "tau": 0.35,
+      "val_macro_f1": 0.3306337762446354,
+      "escalation_rate": 0.11417004048582996,
+      "objective": 0.31921677219605243
+    },
+    {
+      "tau": 0.4,
+      "val_macro_f1": 0.3352594033006974,
+      "escalation_rate": 0.2515519568151147,
+      "objective": 0.31010420761918595
+    },
+    {
+      "tau": 0.45,
+      "val_macro_f1": 0.3382106644587738,
+      "escalation_rate": 0.38974358974358975,
+      "objective": 0.2992363054844148
+    },
+    {
+      "tau": 0.5,
+      "val_macro_f1": 0.34156537213924637,
+      "escalation_rate": 0.5206477732793522,
+      "objective": 0.28950059481131113
+    },
+    {
+      "tau": 0.55,
+      "val_macro_f1": 0.33661739670603275,
+      "escalation_rate": 0.6256410256410256,
+      "objective": 0.2740532941419302
+    },
+    {
+      "tau": 0.6,
+      "val_macro_f1": 0.3372224055877903,
+      "escalation_rate": 0.7033738191632929,
+      "objective": 0.26688502367146105
+    },
+    {
+      "tau": 0.65,
+      "val_macro_f1": 0.3366852428984432,
+      "escalation_rate": 0.7654520917678812,
+      "objective": 0.26014003372165506
+    },
+    {
+      "tau": 0.7,
+      "val_macro_f1": 0.33716526947288344,
+      "escalation_rate": 0.8186234817813766,
+      "objective": 0.2553029212947458
+    },
+    {
+      "tau": 0.75,
+      "val_macro_f1": 0.3395812769056401,
+      "escalation_rate": 0.8531713900134953,
+      "objective": 0.2542641379042906
+    },
+    {
+      "tau": 0.8,
+      "val_macro_f1": 0.3396527069773823,
+      "escalation_rate": 0.8782726045883941,
+      "objective": 0.2518254465185429
+    }
+  ],
+  "models": {
+    "majority_baseline": {
+      "accuracy": 0.359967845659164,
+      "macro_f1": 0.10587539898333136
+    },
+    "edge_fp32": {
+      "accuracy": 0.37282958199356914,
+      "macro_f1": 0.29699791256398617,
+      "size_kb": 5.7412109375,
+      "p50_ms": 0.036499928683042526,
+      "p95_ms": 0.03949971869587898,
+      "mean_ms": 0.03703730390407145,
+      "confusion": [
+        [
+          291,
+          24,
+          119,
+          23,
+          375
+        ],
+        [
+          66,
+          600,
+          123,
+          7,
+          503
+        ],
+        [
+          225,
+          190,
+          188,
+          36,
+          578
+        ],
+        [
+          120,
+          73,
+          80,
+          19,
+          341
+        ],
+        [
+          301,
+          382,
+          298,
+          37,
+          1221
+        ]
+      ]
+    },
+    "edge_int8": {
+      "accuracy": 0.3617363344051447,
+      "macro_f1": 0.29279340187790603,
+      "size_kb": 5.03515625,
+      "p50_ms": 0.04300009459257126,
+      "p95_ms": 0.046299793757498264,
+      "mean_ms": 0.04322834685444832,
+      "confusion": [
+        [
+          293,
+          26,
+          139,
+          18,
+          356
+        ],
+        [
+          70,
+          564,
+          159,
+          7,
+          499
+        ],
+        [
+          236,
+          179,
+          225,
+          28,
+          549
+        ],
+        [
+          131,
+          63,
+          99,
+          17,
+          323
+        ],
+        [
+          312,
+          362,
+          380,
+          34,
+          1151
+        ]
+      ]
+    },
+    "central_rf": {
+      "accuracy": 0.337459807073955,
+      "macro_f1": 0.30081753193199984,
+      "size_kb": 9142.09765625,
+      "p50_ms": 0.07620034739375114,
+      "p95_ms": 0.10271519422531127,
+      "mean_ms": 0.07800720143131912,
+      "confusion": [
+        [
+          345,
+          40,
+          105,
+          151,
+          191
+        ],
+        [
+          87,
+          797,
+          105,
+          55,
+          255
+        ],
+        [
+          345,
+          236,
+          184,
+          139,
+          313
+        ],
+        [
+          161,
+          104,
+          95,
+          75,
+          198
+        ],
+        [
+          455,
+          454,
+          397,
+          235,
+          698
+        ]
+      ]
+    },
+    "anomaly_iforest": {
+      "size_kb": 697.357421875,
+      "p50_ms": 2.03815009444952,
+      "p95_ms": 2.512669819407165,
+      "mean_ms": 2.1275184457190335
+    },
+    "sklearn_vs_onnx_fp32_agreement": 1.0
+  },
+  "buy_and_hold": {
+    "total_return": 0.5063067152950627,
+    "sharpe": 0.6173224855760673,
+    "max_drawdown": -0.2649802200598117,
+    "volatility": 0.13442883723568969
+  },
+  "repeats": 1,
+  "seed": 7
+}
