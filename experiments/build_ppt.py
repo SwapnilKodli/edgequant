@@ -218,13 +218,13 @@ def main(out: Path) -> None:
     bullets(s, [
         f"Hardware: |laptop, {m['logical_cpus']} CPU threads, {m['ram_gb']:.0f} GB RAM, Python {m['python']}, ONNX Runtime on CPU.",
         f"4 architectures x 4 conditions x {meta['repeats']} repeats, |same test data every time.",
-        "Next step: |run the edge side on my Android phone (browser, ONNX Runtime Web) with the laptop as the server over Wi-Fi.",
+        "Real device: |the edge model also ran on an Android phone (Chrome, ONNX Runtime Web) with the laptop as the server over Wi-Fi.",
     ], y=3.5, h=3.2, size=17)
 
     # 11-12 Results
     def res_slide(cond, title):
         s = base(title)
-        d = sm[sm["condition"] == cond].sort_values("arch")
+        d = sm[(sm["condition"] == cond) & sm["arch"].isin(list(ARCH))].sort_values("arch")
         tab = [["Architecture", "Macro-F1", "Coverage", "Latency p50 / mean (ms)", "Data sent (KB)", "Sent to server", "INT8 used", "Anomalies flagged"]]
         hl = None
         for i, (_, r) in enumerate(d.iterrows(), start=1):
@@ -261,7 +261,7 @@ def main(out: Path) -> None:
 
     # Downstream
     s = base("Does the Architecture Change a Financial Result?")
-    d = sm[sm["condition"] == "normal"].sort_values("arch")
+    d = sm[(sm["condition"] == "normal") & sm["arch"].isin(list(ARCH))].sort_values("arch")
     tab = [["Predictions from", "Total return", "Sharpe ratio", "Max drawdown"]]
     for _, r in d.iterrows():
         tab.append([ARCH[r["arch"]], f"{100 * r['strat_total_return_mean']:.1f}%", f"{r['strat_sharpe_mean']:.2f}", f"{100 * r['strat_max_drawdown_mean']:.1f}%"])
@@ -270,6 +270,51 @@ def main(out: Path) -> None:
     table(s, tab, [4.6, 2.5, 2.5, 2.5], size=16)
     text(s, Inches(0.6), Inches(4.4), Inches(12.1), Inches(2.0),
          "Simple long-only filter: stay invested unless high volatility or a down-trend is predicted; 0.05% cost per switch. Test period 2021-2025. This checks whether the architecture changes a downstream result. It is not a claim that the strategy is profitable.", 15, color=GREY)
+
+    # Ablation (only when the run included it)
+    if "D_no_gate" in set(sm["arch"]):
+        s = base("Which Router Rule Matters? (Ablation)")
+        names = {"D_adaptive": "D. Adaptive (all rules)", "D_no_gate": "Without anomaly gate",
+                 "D_no_int8": "Without INT8 switch", "D_no_escalation": "Without escalation"}
+        d = sm[sm["condition"] == "normal"].set_index("arch")
+        tab = [["Version", "Macro-F1", "Latency mean (ms)", "Anomaly model runs", "Anomalies flagged"]]
+        for k, n in names.items():
+            r = d.loc[k]
+            tab.append([n, f"{r['macro_f1_covered_mean']:.3f}", f"{r['latency_mean_ms_mean']:.2f}",
+                        f"{100 * r['anomaly_run_share_mean']:.0f}%", f"{r['anomaly_flags_mean']:.0f}"])
+        table(s, tab, [3.6, 1.8, 2.4, 2.3, 2.0], size=16, hl=1)
+        bullets(s, [
+            "Turning off the anomaly gate makes the router as slow as edge-only, so almost all of the speed-up comes from that one rule.",
+            "Turning off INT8 or escalation changes almost nothing on this laptop and data.",
+            "The gate's cost: it misses some anomalies that the always-on model would catch.",
+        ], y=3.9, h=2.8, size=17)
+
+    # Android phone
+    dev_csv = ROOT / "results_phone" / "summary.csv"
+    if dev_csv.exists():
+        dv = pd.read_csv(dev_csv)
+        ph = dv[dv["device"] == "Android phone"].set_index("run")
+        lb = dv[dv["device"] == "Laptop browser"].set_index("run")
+        s = base("Results: Real Android Phone")
+        tab = [["Configuration", "Phone (ms / inference)", "Laptop browser (ms / inference)", "Macro-F1"]]
+        for k, n in [("edge_fp32", "Edge FP32"), ("edge_int8", "Edge INT8"), ("D_adaptive", "D. Adaptive (real escalation)"),
+                     ("A_centralized", "A. Centralized (real Wi-Fi round trip)")]:
+            tab.append([n, f"{ph.loc[k, 'per_row_ms_mean']:.3f}", f"{lb.loc[k, 'per_row_ms_mean']:.3f}", f"{ph.loc[k, 'macro_f1_mean']:.3f}"])
+        table(s, tab, [4.6, 2.5, 3.0, 2.0], size=16)
+        ratio = ph.loc["A_centralized", "per_row_ms_mean"] / ph.loc["edge_fp32", "per_row_ms_mean"]
+        bullets(s, [
+            "Phone: vivo I2217 (Snapdragon 8+ Gen 1, Android 16), model running in Chrome with ONNX Runtime Web.",
+            f"Answering on the phone was about {ratio:.0f}x faster than asking the laptop server over Wi-Fi.",
+            "INT8 was not faster on the phone either. The phone gave exactly the same predictions as the laptop.",
+            "Centralized macro-F1 is on every 10th row only, so it differs a little.",
+        ], y=3.6, h=3.0, size=16)
+
+    fig = ROOT / "paper" / "figures" / "latency.png"
+    if fig.exists():
+        s = base("Latency at a Glance")
+        s.shapes.add_picture(str(fig), Inches(0.6), Inches(1.4), width=Inches(12.1))
+        text(s, Inches(0.6), Inches(6.35), Inches(12.1), Inches(0.5),
+             "Log scale. Left: laptop replay (centralized includes simulated network delay). Right: real phone and laptop browser.", 13, color=GREY)
 
     # Demo
     s = base("Demo")
@@ -283,11 +328,12 @@ def main(out: Path) -> None:
     # Limitations / next
     s = base("Limitations and Next Steps")
     bullets(s, [
-        "Network delay and outages are simulated on the laptop; |the Android + Wi-Fi run will give real network numbers.",
-        "Memory pressure is simulated; |CPU pressure is real.",
-        "Regimes are approximations from past prices, |not objective market states.",
-        "Energy per inference not measured yet; |will only be reported with a real measurement.",
-        "Next: |Android run, repeated runs with confidence intervals, ablation of each router rule, research paper.",
+        "On the laptop, network delay, outages and memory pressure are simulated; |CPU load is real. The phone run used real Wi-Fi.",
+        "On the phone, |the browser cannot read CPU or memory, so the router used only its latency rule, and the anomaly model did not run.",
+        "Regimes are approximations from past prices, |not objective market states. Forecast accuracy is only a little above the baseline.",
+        "Models were trained once with a fixed seed; |repeated runs measure timing noise, not training noise.",
+        "Energy per inference was not measured, |because there was no reliable power meter.",
+        "Next: |a stronger central model, energy measurement on the phone, a learned anomaly gate.",
     ])
 
     # References

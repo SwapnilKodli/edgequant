@@ -78,10 +78,16 @@
   <div class="log" id="llog"></div>
 </div></div>
 
+<div class="card" id="phonecard"><h3>5. Real Android phone</h3><div class="in">
+  <p class="why">The edge model running in Chrome on a vivo I2217 phone (Snapdragon 8+ Gen 1, Android 16) with ONNX Runtime Web. "Centralized" asks the laptop server over real Wi-Fi. Same model files and same test data as the laptop.</p>
+  <div style="overflow-x:auto"><table id="ph"></table></div>
+  <div class="note" id="phnote"></div>
+</div></div>
+
 <div class="row">
-  <div class="card"><h3>5. Model card (test set, real hardware)</h3><div class="in"><div style="overflow-x:auto"><table id="mc"></table></div>
+  <div class="card"><h3>6. Model card (test set, real hardware)</h3><div class="in"><div style="overflow-x:auto"><table id="mc"></table></div>
     <div class="note">Macro-F1: average F1 score across the five regimes, so rare regimes count equally. The majority baseline always predicts the most common regime.</div></div></div>
-  <div class="card"><h3>6. Downstream effect on a simple strategy</h3><div class="in">
+  <div class="card"><h3>7. Downstream effect on a simple strategy</h3><div class="in">
     <p class="why">Long-only filter: stay invested unless the model predicts high volatility or a down-trend. 5 basis points (0.05%) cost per switch. This checks whether architecture choice changes a financial result; it is not a claim of profit.</p>
     <div style="overflow-x:auto"><table id="st"></table></div></div></div>
 </div>
@@ -103,7 +109,7 @@ function bars(cv,rows,parts,colors,fmt){const g=cv.getContext("2d"),W=cv.width,H
   const tot=rows.map(r=>parts.reduce((s,p)=>s+r[p],0)),mx=Math.max(...tot)*1.15||1,bw=(W-40)/rows.length*0.6;
   rows.forEach((r,i)=>{let x=30+i*(W-40)/rows.length+((W-40)/rows.length-bw)/2,y=H-28;parts.forEach((p,k)=>{const h=r[p]/mx*(H-50);g.fillStyle=colors[k];g.fillRect(x,y-h,bw,h);y-=h});
    g.fillStyle="#222";g.fillText(fmt(tot[i]),x,y-4);g.fillText(ARCH[r.arch][0].split(" ")[0]+" "+ARCH[r.arch][0].split(" ")[1],x,H-12)});}
-function renderCmp(){const c=$("cond").value,rows=D.summary.filter(r=>r.condition===c).sort((a,b)=>a.arch.localeCompare(b.arch));
+function renderCmp(){const c=$("cond").value,rows=D.summary.filter(r=>r.condition===c&&ARCH[r.arch]).sort((a,b)=>a.arch.localeCompare(b.arch));
   $("condnote").textContent="";
   const cols=[["Architecture",r=>ARCH[r.arch][0]+'<span class="s">'+ARCH[r.arch][1]+"</span>"],
    ["Macro-F1<span class='s'>regime quality, higher is better</span>",r=>f(r.macro_f1_covered_mean,3)+'<span class="s">&plusmn; '+f(r.macro_f1_covered_std,3)+"</span>"],
@@ -123,10 +129,17 @@ function renderCmp(){const c=$("cond").value,rows=D.summary.filter(r=>r.conditio
 $("cond").onchange=renderCmp;renderCmp();
 const mc=m.models,names=[["majority_baseline","Majority baseline","always the most common regime"],["edge_fp32","Edge FP32","small neural network, full precision"],["edge_int8","Edge INT8","same network, 8-bit weights"],["central_rf","Central RF","300-tree random forest (server)"]];
 $("mc").innerHTML="<tr><th>Model</th><th>Accuracy</th><th>Macro-F1</th><th>Size (KB)</th><th>Latency p50 (ms)</th></tr>"+names.map(([k,n,s])=>{const x=mc[k];return "<tr><td>"+n+'<span class="s">'+s+'</span></td><td class="n">'+f(x.accuracy,3)+'</td><td class="n">'+f(x.macro_f1,3)+'</td><td class="n">'+(x.size_kb?f(x.size_kb,1):"-")+'</td><td class="n">'+(x.p50_ms?f(x.p50_ms,3):"-")+"</td></tr>"}).join("");
-const sr=D.summary.filter(r=>r.condition==="normal").sort((a,b)=>a.arch.localeCompare(b.arch)),bh=m.buy_and_hold;
+const sr=D.summary.filter(r=>r.condition==="normal"&&ARCH[r.arch]).sort((a,b)=>a.arch.localeCompare(b.arch)),bh=m.buy_and_hold;
 $("st").innerHTML="<tr><th>Predictions from</th><th>Total return</th><th>Sharpe ratio<span class='s'>return per unit of risk</span></th><th>Max drawdown<span class='s'>worst fall from a peak</span></th></tr>"+
  sr.map(r=>"<tr><td>"+ARCH[r.arch][0]+'</td><td class="n">'+pct(r.strat_total_return_mean)+'</td><td class="n">'+f(r.strat_sharpe_mean)+'</td><td class="n">'+pct(r.strat_max_drawdown_mean)+"</td></tr>").join("")+
  '<tr><td>Buy and hold<span class="s">benchmark, no model</span></td><td class="n">'+pct(bh.total_return)+'</td><td class="n">'+f(bh.sharpe)+'</td><td class="n">'+pct(bh.max_drawdown)+"</td></tr>";
+if(D.phone&&D.phone.length){const PR={edge_fp32:["Edge FP32","full-precision model on the device"],edge_int8:["Edge INT8","8-bit quantized model"],D_adaptive:["D. Adaptive","asks the server only when unsure"],A_centralized:["A. Centralized","every input sent over Wi-Fi"]};
+  const g=(dev,run)=>D.phone.find(r=>r.device===dev&&r.run===run);
+  $("ph").innerHTML="<tr><th>Configuration</th><th>Phone<span class='s'>ms per inference</span></th><th>Laptop browser<span class='s'>ms per inference</span></th><th>Macro-F1</th></tr>"+
+   Object.entries(PR).map(([k,[n,s]])=>{const p=g("Android phone",k),l=g("Laptop browser",k);return "<tr><td>"+n+'<span class="s">'+s+'</span></td><td class="n">'+(p?f(p.per_row_ms_mean,3):"-")+'</td><td class="n">'+(l?f(l.per_row_ms_mean,3):"-")+'</td><td class="n">'+(p?f(p.macro_f1_mean,3):"-")+"</td></tr>"}).join("");
+  const a=g("Android phone","A_centralized"),e=g("Android phone","edge_fp32");
+  if(a&&e)$("phnote").textContent="Answering on the phone was about "+Math.round(a.per_row_ms_mean/e.per_row_ms_mean)+"x faster than asking the server over Wi-Fi (median round trip "+f(a.lat_p50_mean,1)+" ms). Centralized macro-F1 uses every 10th row only.";
+}else{$("phonecard").hidden=true}
 let li=0,timer=null,cnt={};
 function rlog(){return D.log.filter(r=>r.condition===$("rcond").value)}
 function rreset(){clearInterval(timer);timer=null;$("play").textContent="Play";li=0;cnt={};$("llog").innerHTML="";$("lr").textContent="Press Play.";["lm","lc","ln","ll"].forEach(i=>$(i).textContent="-");drawDist()}
