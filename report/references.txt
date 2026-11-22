@@ -1,0 +1,23 @@
+W. Shi, J. Cao, Q. Zhang, Y. Li and L. Xu, "Edge computing: Vision and challenges," IEEE Internet of Things Journal, vol. 3, no. 5, pp. 637-646, 2016, doi: 10.1109/JIOT.2016.2579198.
+Z. Zhou, X. Chen, E. Li, L. Zeng, K. Luo and J. Zhang, "Edge intelligence: Paving the last mile of artificial intelligence with edge computing," Proceedings of the IEEE, vol. 107, no. 8, pp. 1738-1762, 2019.
+S. Deng, H. Zhao, W. Fang, J. Yin, S. Dustdar and A. Y. Zomaya, "Edge intelligence: The confluence of edge computing and artificial intelligence," IEEE Internet of Things Journal, vol. 7, no. 8, pp. 7457-7469, 2020, doi: 10.1109/JIOT.2020.2984887.
+S. Kapoor and A. Narayanan, "Leakage and the reproducibility crisis in machine-learning-based science," Patterns, vol. 4, no. 9, p. 100804, 2023, doi: 10.1016/j.patter.2023.100804.
+M. Lopez de Prado, Advances in Financial Machine Learning. Hoboken, NJ, USA: Wiley, 2018.
+Y. Kang, J. Hauswald, C. Gao, A. Rovinski, T. Mudge, J. Mars and L. Tang, "Neurosurgeon: Collaborative intelligence between the cloud and mobile edge," in Proc. ASPLOS, 2017, pp. 615-629, doi: 10.1145/3037697.3037698.
+E. Li, L. Zeng, Z. Zhou and X. Chen, "Edge AI: On-demand accelerating deep neural network inference via edge computing," IEEE Transactions on Wireless Communications, vol. 19, no. 1, pp. 447-457, 2020, doi: 10.1109/TWC.2019.2946140.
+S. Teerapittayanon, B. McDanel and H. T. Kung, "Distributed deep neural networks over the cloud, the edge and end devices," in Proc. IEEE ICDCS, 2017, pp. 328-339, doi: 10.1109/ICDCS.2017.226.
+S. Laskaridis, S. I. Venieris, M. Almeida, I. Leontiadis and N. D. Lane, "SPINN: Synergistic progressive inference of neural networks over device and cloud," in Proc. ACM MobiCom, 2020, doi: 10.1145/3372224.3419194.
+S. Teerapittayanon, B. McDanel and H. T. Kung, "BranchyNet: Fast inference via early exiting from deep neural networks," in Proc. ICPR, 2016, pp. 2464-2469, doi: 10.1109/ICPR.2016.7900006.
+E. Park, D. Kim, S. Kim, Y.-D. Kim, G. Kim, S. Yoon and S. Yoo, "Big/little deep neural network for ultra low power inference," in Proc. CODES+ISSS, 2015, pp. 124-132, doi: 10.1109/CODESISSS.2015.7331375.
+X. Wang, Y. Luo, D. Crankshaw, A. Tumanov, F. Yu and J. E. Gonzalez, "IDK cascades: Fast deep learning by learning not to overthink," in Proc. UAI, 2018, pp. 580-590.
+S. Han, H. Shen, M. Philipose, S. Agarwal, A. Wolman and A. Krishnamurthy, "MCDNN: An approximation-based execution framework for deep stream processing under resource constraints," in Proc. ACM MobiSys, 2016, pp. 123-136, doi: 10.1145/2906388.2906396.
+B. Jacob et al., "Quantization and training of neural networks for efficient integer-arithmetic-only inference," in Proc. IEEE CVPR, 2018, pp. 2704-2713, doi: 10.1109/CVPR.2018.00286.
+R. Krishnamoorthi, "Quantizing deep convolutional networks for efficient inference: A whitepaper," arXiv:1806.08342, 2018.
+M. Nagel, M. Fournarakis, R. A. Amjad, Y. Bondarenko, M. van Baalen and T. Blankevoort, "A white paper on neural network quantization," arXiv:2106.08295, 2021.
+ONNX Runtime developers, "Quantize ONNX models," ONNX Runtime documentation. [Online]. Available: https://onnxruntime.ai/docs/performance/model-optimizations/quantization.html
+J. D. Hamilton, "A new approach to the economic analysis of nonstationary time series and the business cycle," Econometrica, vol. 57, no. 2, pp. 357-384, 1989, doi: 10.2307/1912559.
+A. Ang and A. Timmermann, "Regime changes and financial markets," Annual Review of Financial Economics, vol. 4, pp. 313-337, 2012, doi: 10.1146/annurev-financial-110311-101808.
+F. T. Liu, K. M. Ting and Z.-H. Zhou, "Isolation forest," in Proc. IEEE ICDM, 2008, pp. 413-422, doi: 10.1109/ICDM.2008.17.
+M. Ahmed, A. N. Mahmood and M. R. Islam, "A survey of anomaly detection techniques in financial domain," Future Generation Computer Systems, vol. 55, pp. 278-288, 2016, doi: 10.1016/j.future.2015.01.001.
+C. Leber, B. Geib and H. Litz, "High frequency trading acceleration using FPGAs," in Proc. FPL, 2011, pp. 317-322, doi: 10.1109/FPL.2011.64.
+X. Hong, C. Zheng, S. Zohren and N. Zilberman, "Accelerating machine learning for trading using programmable switches," in Proc. ECAI, 2024, pp. 3429-3436, doi: 10.3233/FAIA240894.
