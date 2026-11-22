@@ -115,7 +115,7 @@ def main(out: Path) -> None:
     for line in ["Swapnil Kashinath Kodliwadmath", "USN: ENG23CS0665", "CSE, 7th Semester, Section J"]:
         p = st.text_frame.add_paragraph(); p.text = line; p.font.size = Pt(22); p.font.name = "Calibri"; p.alignment = PP_ALIGN.RIGHT
     g = text(s, Inches(0.8), Inches(5.0), Inches(5.5), Inches(1.5), "Course Instructor:", 22, True, NAVY)
-    p = g.text_frame.add_paragraph(); p.text = "________________"; p.font.size = Pt(22)
+    p = g.text_frame.add_paragraph(); p.text = "Prof. Abhishek Kumar Pandey"; p.font.size = Pt(22)
 
     # 2 Problem
     s = base("The Problem")

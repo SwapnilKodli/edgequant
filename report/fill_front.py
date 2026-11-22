@@ -18,7 +18,7 @@ import docx
 TITLE = ("EdgeQuant: Adaptive and Resource-Aware Edge Intelligence for "
          "Quantitative Research and Financial Decision Support")
 NAME, USN = "Swapnil Kashinath Kodliwadmath", "ENG23CS0665"
-GUIDE = "Prof. Arpita Paria"
+GUIDE = "Prof. Abhishek Kumar Pandey"
 YEAR = "2026-2027"
 
 SRC, OUT = Path(sys.argv[1]), Path(sys.argv[2])

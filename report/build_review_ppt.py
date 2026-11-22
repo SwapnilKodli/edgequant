@@ -142,7 +142,7 @@ p.font.name, p.font.size = FONT, Pt(15)
 box = tb(s, Inches(5.2), Inches(3.8), Inches(4.2), Inches(1.6), "Under the Supervision of:", 16, True, DARK,
          PP_ALIGN.RIGHT)
 p = box.text_frame.add_paragraph()
-p.text, p.alignment = "Prof. Arpita Paria", PP_ALIGN.RIGHT
+p.text, p.alignment = "Prof. Abhishek Kumar Pandey", PP_ALIGN.RIGHT
 p.font.name, p.font.size = FONT, Pt(15)
 tb(s, Inches(0.6), Inches(5.8), Inches(8.8), Inches(0.8),
    "Department of Computer Science and Engineering\nSchool of Engineering, Dayananda Sagar University", 14,
