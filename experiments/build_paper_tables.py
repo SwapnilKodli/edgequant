@@ -77,9 +77,9 @@ def main() -> None:
     (OUT / "models.tex").write_text("\n".join([
         r"\begin{table}[t]", r"\centering",
         r"\caption{Models on the test set. Latency is single-row ONNX Runtime inference on the laptop CPU, in microseconds.}",
-        r"\label{tab:models}", r"\begin{tabular}{lrrrrr}", r"\toprule",
+        r"\label{tab:models}", r"\resizebox{\columnwidth}{!}{\begin{tabular}{lrrrrr}", r"\toprule",
         r"Model & Acc. & Macro-F1 & Size (KB) & p50 ($\mu$s) & p95 ($\mu$s) \\", r"\midrule",
-        *body, r"\bottomrule", r"\end{tabular}", r"\end{table}", ""]))
+        *body, r"\bottomrule", r"\end{tabular}}", r"\end{table}", ""]))
 
     d = sm[sm.condition == "normal"].set_index("arch").loc[MAIN]
     bh = meta["buy_and_hold"]

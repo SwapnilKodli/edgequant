@@ -15,7 +15,7 @@ from sklearn.metrics import f1_score
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "results_phone"
-NAMES = {"edge_fp32": "Edge FP32", "edge_int8": "Edge INT8", "A_centralized": "A: Centralized (real Wi-Fi)",
+NAMES = {"edge_fp32": "Edge FP32", "edge_int8": "Edge INT8", "A_centralized": "A: Centralized (network call)",
          "D_adaptive": "D: Adaptive", "D_adaptive_outage": "D: Adaptive, outage"}
 
 

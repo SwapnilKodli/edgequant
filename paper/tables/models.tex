@@ -2,7 +2,7 @@
 \centering
 \caption{Models on the test set. Latency is single-row ONNX Runtime inference on the laptop CPU, in microseconds.}
 \label{tab:models}
-\begin{tabular}{lrrrrr}
+\resizebox{\columnwidth}{!}{\begin{tabular}{lrrrrr}
 \toprule
 Model & Acc. & Macro-F1 & Size (KB) & p50 ($\mu$s) & p95 ($\mu$s) \\
 \midrule
@@ -12,5 +12,5 @@ Edge MLP (INT8) & 0.362 & 0.293 & 5.0 & 39 & 44 \\
 Central random forest & 0.337 & 0.301 & 9142.1 & 81 & 115 \\
 Isolation Forest (anomaly) & -- & -- & 697.4 & 2195 & 3253 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
