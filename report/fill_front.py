@@ -65,8 +65,17 @@ rewrite(P[21], [(GUIDE, True)])
 rewrite(P[22], [("Department of Computer Science and Engineering", True)])
 rewrite(P[30], [(f"({YEAR})", True)])
 for p in (P[13], P[14], P[15], P[16], P[23], P[24], P[25],  # extra students, note, co-guide
-          P[18], P[31]):  # a spacer and the trailing empty line, which pushed a blank second page
+          P[18], P[31]):  # a spacer and the trailing empty line
     drop(p)
+# The template ends with a section break after the year, which leaves an empty second
+# section (a blank page) in a standalone cover file. Make that section the final one.
+from docx.oxml.ns import qn  # noqa: E402
+
+year_ppr = P[30]._p.pPr
+inner = year_ppr.find(qn("w:sectPr")) if year_ppr is not None else None
+if inner is not None:
+    body = d.element.body
+    body.replace(body.find(qn("w:sectPr")), inner)
 d.save(OUT / "1. Cover page - EdgeAI Project.docx")
 
 # 2. Certificate --------------------------------------------------------------
