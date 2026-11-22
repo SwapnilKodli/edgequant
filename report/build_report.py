@@ -199,6 +199,7 @@ def page_break():
 
 
 chapter_no = [0]
+label = [""]
 counters = {"fig": 0, "tab": 0}
 
 
@@ -236,11 +237,14 @@ def shade(cell, fill="D9E2F3"):
 
 def table(caption, rows, widths=None):
     counters["tab"] += 1
-    para(f"Table {chapter_no[0]}.{counters['tab']}: {caption}", style="Table Caption")
+    para(f"Table {label[0] or chapter_no[0]}.{counters['tab']}: {caption}", style="Table Caption")
     ncol = len(rows[0])
     widths = widths or [1] * ncol
     t = doc.add_table(rows=len(rows), cols=ncol)
     t.style, t.alignment, t.autofit = "Table Grid", WD_TABLE_ALIGNMENT.CENTER, False
+    for j, col in enumerate(t.columns):
+        col.width = Cm(TEXT_W * widths[j] / sum(widths))
+    small = ncol >= 7
     for i, row in enumerate(rows):
         for j, val in enumerate(row):
             c = t.cell(i, j)
@@ -248,6 +252,8 @@ def table(caption, rows, widths=None):
             p = c.paragraphs[0]
             p.style = S["Cell"]
             r = p.add_run(str(val))
+            if small:
+                r.font.size = Pt(9.5)
             if i == 0:
                 r.bold = True
                 shade(c)
@@ -282,8 +288,8 @@ ARCH = {"A_centralized": "A: Centralized", "B_edge_only": "B: Edge-only", "C_fix
 
 
 def arch_rows(cond, archs):
-    rows = [["Architecture", "Macro-F1", "Coverage (%)", "Latency median (ms)", "Latency mean (ms)",
-             "Data sent (KB)", "INT8 used (%)", "Anomalies flagged"]]
+    rows = [["Design", "Macro-F1", "Cover. (%)", "Median (ms)", "Mean (ms)", "Sent (KB)", "INT8 (%)",
+             "Anomalies"]]
     for a in archs:
         r = sm[(sm.condition == cond) & (sm.arch == a)].iloc[0]
         rows.append([ARCH[a], f"{r.macro_f1_covered_mean:.3f}", f"{100 * r.coverage_mean:.1f}",
@@ -293,7 +299,7 @@ def arch_rows(cond, archs):
 
 
 MAIN = ["A_centralized", "B_edge_only", "C_fixed_hybrid", "D_adaptive"]
-W8 = [2.6, 1.1, 1.1, 1.3, 1.3, 1.1, 1.0, 1.2]
+W8 = [2.9, 1.1, 1.0, 1.1, 1.0, 1.0, 0.9, 1.1]
 
 # ------------------------------------------------------------------ front matter (after the template pages)
 front = doc.sections[0]
@@ -709,6 +715,7 @@ for i, ref in enumerate(REFS, 1):
 
 page_break()
 doc.add_heading("APPENDIX A", level=1)
+label[0], counters["tab"] = "A", 0
 para("Reproducing the results", style="Heading 3")
 for line in ["uv sync", "uv run pytest",
              "EDGEQUANT_OUT=results_paper EDGEQUANT_REPEATS=3 EDGEQUANT_ABLATIONS=1 \\",
