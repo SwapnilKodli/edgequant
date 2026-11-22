@@ -37,6 +37,13 @@ def rewrite(p, segments):
         run.bold = bold
 
 
+def set_props(d, title):
+    """Document properties: the student as author, no tool stamps."""
+    cp = d.core_properties
+    cp.author = cp.last_modified_by = "Swapnil Kashinath Kodliwadmath"
+    cp.title, cp.subject, cp.comments, cp.keywords, cp.category = title, "EdgeAI Project", "", "", ""
+
+
 def drop(p):
     p._p.getparent().remove(p._p)
 
@@ -76,6 +83,7 @@ inner = year_ppr.find(qn("w:sectPr")) if year_ppr is not None else None
 if inner is not None:
     body = d.element.body
     body.replace(body.find(qn("w:sectPr")), inner)
+set_props(d, TITLE)
 d.save(OUT / "1. Cover page - EdgeAI Project.docx")
 
 # 2. Certificate --------------------------------------------------------------
@@ -94,6 +102,7 @@ cell = d.tables[0].rows[0].cells[0]
 rewrite(cell.paragraphs[0], [(GUIDE, True)])
 for i in (13, 12, 11):  # three of the seven spacer lines: the examiner list spilled onto a second page
     drop(d.paragraphs[i])
+set_props(d, TITLE)
 d.save(OUT / "2. CERTIFICATE - EdgeAI Project.docx")
 
 # 3. Declaration --------------------------------------------------------------
@@ -112,6 +121,7 @@ t = d.tables[0]
 set_cell(t.rows[1].cells[0], [f"Name: {NAME}", f"USN: {USN}"])
 for row in list(t.rows)[2:5]:  # Name2..Name4
     row._tr.getparent().remove(row._tr)
+set_props(d, TITLE)
 d.save(OUT / "3. DECLARATION - EdgeAI Project.docx")
 
 # 4. Acknowledgement ----------------------------------------------------------
@@ -138,5 +148,6 @@ rewrite(P[9], [("I would like to thank my ", None),
 rewrite(P[10], [("I am also grateful to my family and friends who provided me with every requirement throughout "
                  "the course.", None)])
 rewrite(P[11], [("I would like to thank one and all who directly or indirectly helped me in the project work.", None)])
+set_props(d, TITLE)
 d.save(OUT / "4. ACKNOWLEDGEMENT - EdgeAI Project.docx")
 print("wrote", sorted(p.name for p in OUT.glob("*.docx")))

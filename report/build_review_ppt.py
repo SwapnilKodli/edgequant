@@ -306,6 +306,9 @@ bullets(s, [
 ], size=12)
 
 assert slides_made[0] == TOTAL, slides_made[0]
+cp = prs.core_properties
+cp.author = cp.last_modified_by = "Swapnil Kashinath Kodliwadmath"
+cp.title, cp.subject, cp.comments, cp.keywords = TITLE, "EdgeAI Project - Phase-I Review", "", ""
 OUT.parent.mkdir(parents=True, exist_ok=True)
 prs.save(OUT)
 print("saved", OUT, len(prs.slides), "slides")

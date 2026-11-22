@@ -746,6 +746,9 @@ LATER = {"hdrShapeDefaults", "footnotePr", "endnotePr", "compat", "docVars", "rs
          "schemaLibrary", "shapeDefaults", "doNotEmbedSmartTags", "decimalSymbol", "listSeparator"}
 anchor = next((c for c in settings if c.tag.split("}")[-1] in LATER), None)
 (settings.append(uf) if anchor is None else anchor.addprevious(uf))
+cp = doc.core_properties
+cp.author = cp.last_modified_by = "Swapnil Kashinath Kodliwadmath"
+cp.title, cp.subject, cp.comments, cp.keywords = TITLE, "EdgeAI Project Report", "", ""
 OUT.parent.mkdir(parents=True, exist_ok=True)
 doc.save(OUT)
 print("saved", OUT)

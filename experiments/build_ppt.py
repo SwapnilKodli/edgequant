@@ -352,6 +352,9 @@ def main(out: Path) -> None:
     s = prs.slides.add_slide(BLANK)
     text(s, 0, Inches(2.7), W, Inches(1.0), "Thank You", 54, True, NAVY, PP_ALIGN.CENTER)
     text(s, 0, Inches(3.8), W, Inches(0.6), "Questions?", 26, False, GREY, PP_ALIGN.CENTER)
+    cp = prs.core_properties
+    cp.author = cp.last_modified_by = "Swapnil Kashinath Kodliwadmath"
+    cp.title, cp.subject, cp.comments, cp.keywords = "EdgeQuant", "EdgeAI Project", "", ""
     prs.save(out)
     print("saved", out, len(prs.slides), "slides")
 
