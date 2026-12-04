@@ -8,6 +8,18 @@ Platform). QRP is the central research engine. EdgeQuant asks one question:
 > Can adaptive, resource-aware edge inference reduce computation and communication
 > in market analytics while keeping regime-classification quality acceptable?
 
+## Results at a glance
+
+The checked-in laptop experiment under CPU stress reports the following means across runs ([results](results_paper/summary.csv)). End-to-end latency includes simulated networking.
+
+| Architecture | Macro F1 (covered) | Mean p95 latency | Bytes per inference |
+|---|---:|---:|---:|
+| Centralized | 0.301 | 112.01 ms | 72.00 |
+| Edge-only | 0.297 | 6.06 ms | 16.00 |
+| Adaptive | 0.297 | 3.47 ms | 16.07 |
+
+The adaptive approach reduces latency and communication under this condition with a modest difference in classification quality. Absolute F1 scores are low; these results do not demonstrate profitable trading or production readiness. The [Android experiment](results_phone/summary.csv) is separate; its centralized run uses a smaller sample.
+
 ## What it does
 
 1. Downloads daily data for five ETFs (SPY, QQQ, IWM, GLD, TLT), 2007–2025, and validates it.
@@ -67,6 +79,10 @@ ONNX Runtime is pinned to 1.20.1.
 
 Results are written to `results/` (`summary.csv`, `runs.csv`, `meta.json`,
 `decision_log.json`). Nothing in that folder is hand-edited.
+
+## Publication boundaries
+
+Review market-data redistribution terms and academic publication rights before public release. Preserve reproducible download instructions and permitted aggregate results; inspect all branches and historical commits for sensitive material.
 
 ## Limits
 
